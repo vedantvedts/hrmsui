@@ -265,8 +265,8 @@ const Requisition = () => {
                                 )}
 
                                 {Number(item.initiatingOfficer) === Number(empId) &&
-                                    !feedbackExists && ["CO", "FA", "CM"].includes(item.status) &&
-                                    item.isConfirmed === "Y" && (
+                                    !feedbackExists && ["CO", "FA", "AT"].includes(item.status) &&
+                                    item.isAttend === "Y" && (
                                         <button
                                             className="btn btn-sm btn-secondary me-2"
                                             onClick={() => handleFeedbackClick(item)}
