@@ -464,7 +464,7 @@ const Requisition = () => {
         const feedbackMissing = [];
 
         requisitionList
-            .filter(item => ["CO", "FA", "CM"].includes(item.status))
+            .filter(item => ["CO", "FA", "AT"].includes(item.status))
             .forEach(item => {
                 if (Number(item.initiatingOfficer) !== Number(empId)) return;
 
@@ -481,37 +481,36 @@ const Requisition = () => {
 
         if (feedbackMissing.length > 0) {
             Swal.fire({
-                title: "Feedback Submission Required",
+                title: "Pending Feedback Reminder",
                 icon: "info",
                 html: `
                 <div style="text-align: left; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6;">
-                    
                     <p style="color: #555; margin-bottom: 12px;">
-                        You cannot proceed with a new requisition until feedback is submitted for all previously approved courses.
+                       You have not submitted feedback for some previously approved courses. Please submit the pending feedback before adding a new requisition.
                     </p>
 
-                    <div style="margin-top: 15px; border-left: 4px solid #3498db; padding-left: 12px;">
-                        <strong style="color: #2980b9; font-size: 15px;">
+                    <div style="margin-top: 12px; border-left: 4px solid #3498db; padding-left: 12px;">
+                        <strong style="color: #2980b9; font-size: 15px; display: block; margin-bottom: 8px;">
                             Pending Feedback Courses
                         </strong>
 
-                        <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+                        <div style="display: flex; flex-wrap: wrap; gap: 6px; max-height: 180px; overflow-y: auto;">
                             ${feedbackMissing
                         .map(
                             req => `
-                                    <span 
-                                        style="
-                                            background: #ebf5fb;
-                                            border: 1px solid #3498db;
-                                            color: #21618c;
-                                            padding: 4px 10px;
-                                            border-radius: 4px;
-                                            font-size: 12px;
-                                        "
-                                    >
-                                        ${req}
-                                    </span>
-                                `
+                                        <span
+                                            style="
+                                                background: #ebf5fb;
+                                                border: 1px solid #3498db;
+                                                color: #21618c;
+                                                padding: 4px 10px;
+                                                border-radius: 4px;
+                                                font-size: 12px;
+                                            "
+                                        >
+                                            ${req}
+                                        </span>
+                                    `
                         )
                         .join("")}
                         </div>
@@ -519,11 +518,18 @@ const Requisition = () => {
                 </div>
             `,
                 showCloseButton: true,
-                confirmButtonText: "OK",
+                showCancelButton: true,
+                cancelButtonText: "Cancel",
+                confirmButtonText: "Proceed to Add",
                 confirmButtonColor: "#3085d6",
+                reverseButtons: true,
                 customClass: {
                     container: "my-swal-container",
                 },
+            }).then(result => {
+                if (result.isConfirmed) {
+                    navigate("/req-add-edit");
+                }
             });
 
             return;
