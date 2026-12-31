@@ -5,10 +5,42 @@ import { authenticationDetails } from './admin.service';
 
 const API_URL = config.API_URL;
 
+const ROLE_STORAGE_KEYS = ["roles", "hindiRoleMap"];
+
+const clearRoleStorage = () => {
+  ROLE_STORAGE_KEYS.forEach((key) => localStorage.removeItem(key));
+};
+
+const getUserData = (response) => {
+  if (response?.data && typeof response.data === "object") {
+    return { ...response, ...response.data };
+  }
+  return response ?? {};
+};
+
+const storeRoles = (userData) => {
+  const roles = Array.isArray(userData.roles)
+    ? userData.roles
+    : (Array.isArray(userData.roleNames) ? userData.roleNames : []);
+  const hindiRoles = Array.isArray(userData.hindiRoles)
+    ? userData.hindiRoles
+    : (Array.isArray(userData.hindiRoleNames) ? userData.hindiRoleNames : []);
+  const hindiRoleMap = {};
+
+  roles.forEach((role, index) => {
+    if (hindiRoles[index] !== undefined) {
+      hindiRoleMap[role] = hindiRoles[index];
+    }
+  });
+
+  localStorage.setItem("roles", JSON.stringify(roles));
+  localStorage.setItem("hindiRoleMap", JSON.stringify(hindiRoleMap));
+};
 
 export const login = async (username, password) => {
   try {
     const normalizedUsername = username.trim();
+    clearRoleStorage();
 
     const loginData = {
       username: normalizedUsername,
@@ -37,11 +69,6 @@ export const login = async (username, password) => {
 
       localStorage.setItem("username", normalizedUsername);
 
-      localStorage.setItem(
-        "roles",
-        JSON.stringify(authData.roles || [])
-      );
-
       return authData;
     }
 
@@ -62,21 +89,6 @@ export const login = async (username, password) => {
     );
 
     localStorage.setItem("username", normalizedUsername);
-    localStorage.setItem("roles", JSON.stringify(authData.roles || []));
-
-    const roles = authData.roles || [];
-    const hindiRoles = authData.hindiRoles || [];
-    const hindiRoleMap = {};
-
-    roles.forEach((role, index) => {
-      hindiRoleMap[role] = hindiRoles[index];
-    });
-
-    localStorage.setItem(
-      "hindiRoleMap",
-      JSON.stringify(hindiRoleMap)
-    );
-
     // Existing normal-login logic remains unchanged.
     const emp = await getUserDetails(normalizedUsername);
 
@@ -86,20 +98,23 @@ export const login = async (username, password) => {
       );
     }
 
-    localStorage.setItem("loginId", emp?.data?.loginId ?? "");
-    localStorage.setItem("empId", emp?.data?.empId ?? "");
-    localStorage.setItem("empName", emp?.data?.empName ?? "");
-    localStorage.setItem("roleName", emp?.data?.roleName ?? "");
-    localStorage.setItem("designationCode", emp?.data?.empDesigName ?? "");
-    localStorage.setItem("title", emp?.data?.title ?? "");
-    localStorage.setItem("salutation", emp?.data?.salutation ?? "");
-    localStorage.setItem("roleId", emp?.data?.roleId ?? "");
-    localStorage.setItem("hindiEmpDesigName", emp?.data?.hindiEmpDesigName ?? "");
-    localStorage.setItem("hindiEmpName", emp?.data?.hindiEmpName ?? "");
-    localStorage.setItem("hindiRoleName", emp?.data?.hindiRoleName ?? "");
-    localStorage.setItem("hindiSalutation", emp?.data?.hindiSalutation ?? "");
-    localStorage.setItem("hindiTitle", emp?.data?.hindiTitle ?? "");
-    localStorage.setItem("isGroup", emp?.data?.isGroup ?? "");
+    const userData = getUserData(emp);
+    localStorage.setItem("loginId", userData.loginId ?? "");
+    localStorage.setItem("empId", userData.empId ?? "");
+    localStorage.setItem("empName", userData.empName ?? "");
+    localStorage.setItem("roleName", userData.roleName ?? "");
+    localStorage.setItem("designationCode", userData.empDesigName ?? "");
+    localStorage.setItem("title", userData.title ?? "");
+    localStorage.setItem("salutation", userData.salutation ?? "");
+    localStorage.setItem("roleId", userData.roleId ?? "");
+    localStorage.setItem("hindiEmpDesigName", userData.hindiEmpDesigName ?? "");
+    localStorage.setItem("hindiEmpName", userData.hindiEmpName ?? "");
+    localStorage.setItem("hindiRoleName", userData.hindiRoleName ?? "");
+    localStorage.setItem("hindiSalutation", userData.hindiSalutation ?? "");
+    localStorage.setItem("hindiTitle", userData.hindiTitle ?? "");
+    localStorage.setItem("isGroup", userData.isGroup ?? "");
+
+    storeRoles(userData);
 
     await customAuditStampingLogin(normalizedUsername);
 
@@ -117,18 +132,28 @@ export const setLocalStorageData = async (username) => {
   }
 
   try {
-
-    localStorage.setItem('roles', JSON.stringify([]))
+    clearRoleStorage();
 
     const emp = await getUserDetails(username);
+    const userData = getUserData(emp);
 
-    localStorage.setItem('loginId', emp?.data.loginId);
-    localStorage.setItem('empId', emp?.data.empId);
-    localStorage.setItem('empName', emp?.data.empName);
-    localStorage.setItem('roleName', emp?.data.roleName);
-    localStorage.setItem('designationCode', emp?.data.empDesigName);
-    localStorage.setItem('title', emp?.data.title);
-    localStorage.setItem('roleId', emp?.data.roleId);
+    localStorage.setItem('loginId', userData.loginId ?? "");
+    localStorage.setItem('empId', userData.empId ?? "");
+    localStorage.setItem('empName', userData.empName ?? "");
+    localStorage.setItem('roleName', userData.roleName ?? "");
+    localStorage.setItem('designationCode', userData.empDesigName ?? "");
+    localStorage.setItem('title', userData.title ?? "");
+    localStorage.setItem('roleId', userData.roleId ?? "");
+    localStorage.setItem("salutation", userData.salutation ?? "");
+    localStorage.setItem("hindiEmpDesigName", userData.hindiEmpDesigName ?? "");
+    localStorage.setItem("hindiEmpName", userData.hindiEmpName ?? "");
+    localStorage.setItem("hindiRoleName", userData.hindiRoleName ?? "");
+    localStorage.setItem("hindiSalutation", userData.hindiSalutation ?? "");
+    localStorage.setItem("hindiTitle", userData.hindiTitle ?? "");
+    localStorage.setItem("isGroup", userData.isGroup ?? "");
+    localStorage.setItem("username", userData.username ?? "");
+
+    storeRoles(userData);
 
     await customAuditStampingLogin(username);
 
@@ -143,7 +168,7 @@ export const logout = async (logoutType) => {
   if (user && user.username) {
     try {
       await customAuditStampingLogout(user.username, logoutType);
-      // localStorage.clear();
+      clearRoleStorage();
     } catch (error) {
       console.error('Error occurred in logout:', error);
       throw error;
